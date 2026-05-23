@@ -1,0 +1,42 @@
+# ROS 2 colcon build outputs
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.coverage
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model weights (large, kept outside repo)
+*.pt
+*.onnx
+*.engine
+best_ncnn_model/
+
+# Dataset (large, kept outside repo)
+*.bag
+*.mcap
+frames/
+dataset/
+
+# Roboflow API keys / secrets
+.env
+*.env.local

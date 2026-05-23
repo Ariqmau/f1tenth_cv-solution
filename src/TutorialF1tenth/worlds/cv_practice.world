@@ -1,0 +1,271 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="cv_practice">
+
+    <!--
+      World khusus untuk tutorial Computer Vision F1TENTH Mini-Autonomy.
+        - GERBANG: pasangan cone ORANGE (kiri) + BLUE (kanan) - konvensi F1TENTH racing
+        - OBSTACLE: cone YELLOW besar (1.5x) - trigger emergency brake
+
+      Tiap cone punya 2 visual: body kerucut + 1 strip (FSAE convention).
+      Konvensi warna stripe: putih untuk blue/orange, hitam untuk yellow.
+      Note: real FSAE 'large_orange_cone' punya 2 stripes putih,
+      tapi obstacle kita warna kuning jadi tetap 1 stripe hitam.
+      Stripes bantu YOLO pretrained yang dilatih di cone real-world.
+
+      Mobil spawn di (0, 0, 0.2), default menghadap +X.
+    -->
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <gravity>0 0 -9.8</gravity>
+    <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
+    <atmosphere type='adiabatic'/>
+
+    <scene>
+      <ambient>0.4 0.4 0.4 1</ambient>
+      <background>0.7 0.7 0.85 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- ===== GROUND PLANE ===== -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <surface><friction><ode/></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <material>
+            <ambient>0.35 0.35 0.35 1</ambient>
+            <diffuse>0.35 0.35 0.35 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===== PERIMETER WALLS (merah) ===== -->
+    <model name='wall_north'>
+      <static>true</static>
+      <pose>0 8 0.4 0 0 0</pose>
+      <link name='link'>
+        <collision name='col'><geometry><box><size>20 0.2 0.8</size></box></geometry></collision>
+        <visual name='vis'>
+          <geometry><box><size>20 0.2 0.8</size></box></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.8 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name='wall_south'>
+      <static>true</static>
+      <pose>0 -8 0.4 0 0 0</pose>
+      <link name='link'>
+        <collision name='col'><geometry><box><size>20 0.2 0.8</size></box></geometry></collision>
+        <visual name='vis'>
+          <geometry><box><size>20 0.2 0.8</size></box></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.8 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name='wall_east'>
+      <static>true</static>
+      <pose>10 0 0.4 0 0 0</pose>
+      <link name='link'>
+        <collision name='col'><geometry><box><size>0.2 16 0.8</size></box></geometry></collision>
+        <visual name='vis'>
+          <geometry><box><size>0.2 16 0.8</size></box></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.8 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name='wall_west'>
+      <static>true</static>
+      <pose>-10 0 0.4 0 0 0</pose>
+      <link name='link'>
+        <collision name='col'><geometry><box><size>0.2 16 0.8</size></box></geometry></collision>
+        <visual name='vis'>
+          <geometry><box><size>0.2 16 0.8</size></box></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.8 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===== GATE CONES: ORANGE (kiri) + BLUE (kanan) =====
+         Tiap cone punya 2 visual: body (mesh kerucut) + 1 strip (FSAE convention).
+         Strip di z=0.13 (mid-upper cone), height 0.04, radius 0.063.
+         Cone tinggi 0.30 m, base radius 0.10 m. -->
+
+    <!-- Gate 1: x=2.0 -->
+    <model name='gate_1_left_orange'>
+      <static>true</static>
+      <pose>2.0 0.5 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>1.0 0.30 0.0 1</ambient><diffuse>1.0 0.30 0.0 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+    <model name='gate_1_right_blue'>
+      <static>true</static>
+      <pose>2.0 -0.5 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>0.05 0.2 0.85 1</ambient><diffuse>0.05 0.2 0.85 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+
+    <!-- Gate 2: x=3.5 -->
+    <model name='gate_2_left_orange'>
+      <static>true</static>
+      <pose>3.5 0.6 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>1.0 0.30 0.0 1</ambient><diffuse>1.0 0.30 0.0 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+    <model name='gate_2_right_blue'>
+      <static>true</static>
+      <pose>3.5 -0.4 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>0.05 0.2 0.85 1</ambient><diffuse>0.05 0.2 0.85 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+
+    <!-- Gate 3: x=5.0 -->
+    <model name='gate_3_left_orange'>
+      <static>true</static>
+      <pose>5.0 0.4 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>1.0 0.30 0.0 1</ambient><diffuse>1.0 0.30 0.0 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+    <model name='gate_3_right_blue'>
+      <static>true</static>
+      <pose>5.0 -0.6 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>0.05 0.2 0.85 1</ambient><diffuse>0.05 0.2 0.85 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+
+    <!-- Gate 4: x=6.5 -->
+    <model name='gate_4_left_orange'>
+      <static>true</static>
+      <pose>6.5 0.7 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>1.0 0.30 0.0 1</ambient><diffuse>1.0 0.30 0.0 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+    <model name='gate_4_right_blue'>
+      <static>true</static>
+      <pose>6.5 -0.5 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry><mesh><uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri></mesh></geometry>
+          <material><ambient>0.05 0.2 0.85 1</ambient><diffuse>0.05 0.2 0.85 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.063</radius><length>0.040</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+
+    <!-- ===== OBSTACLE CONE: YELLOW (1.5x) =====
+         Scale 1.5x: tinggi 0.45 m, base radius 0.15 m.
+         Stripe scaled: z=0.195, height 0.06, radius 0.094. Hitam (FSAE). -->
+    <model name='obstacle_cone_yellow'>
+      <static>true</static>
+      <pose>8.0 0.0 0 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_body'>
+          <geometry>
+            <mesh>
+              <uri>model://TutorialF1tenth/meshes/traffic_cone.stl</uri>
+              <scale>1.5 1.5 1.5</scale>
+            </mesh>
+          </geometry>
+          <material><ambient>0.95 0.85 0.0 1</ambient><diffuse>0.95 0.85 0.0 1</diffuse></material>
+        </visual>
+        <visual name='vis_stripe'>
+          <pose>0 0 0.195 0 0 0</pose>
+          <geometry><cylinder><radius>0.094</radius><length>0.060</length></cylinder></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse></material>
+        </visual>
+</link>
+    </model>
+
+  </world>
+</sdf>
